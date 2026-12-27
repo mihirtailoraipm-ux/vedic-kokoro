@@ -1,0 +1,3 @@
+# Mark optional benchmark harness script as vendored/generated for GitHub Linguist
+# so the repository language bar reflects the C11/C++17 runtime accurately.
+benchmarks/** linguist-vendored linguist-generated=true

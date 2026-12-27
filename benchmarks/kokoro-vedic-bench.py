@@ -68,7 +68,34 @@ def audio_metrics(sr: int, pcm: list):
     }
 
 
-def aligned_acoustic_cosine(ref: list, tst: list, hop: int = 600, max_lag: int = 2) -> float:
+def log_stft_spectral_snr_db(ref: list, tst: list, n_fft: int = 256, hop: int = 128) -> float:
+    """Standard Hann-windowed log-power STFT spectral magnitude SNR (dB)."""
+    n = min(len(ref), len(tst))
+    if n <= n_fft:
+        return 0.0
+    win = [0.5 - 0.5 * math.cos(2.0 * math.pi * k / n_fft) for k in range(n_fft)]
+    tw_cos = [[math.cos(2.0 * math.pi * b * k / n_fft) for k in range(n_fft)] for b in range(n_fft // 2 + 1)]
+    tw_sin = [[math.sin(2.0 * math.pi * b * k / n_fft) for k in range(n_fft)] for b in range(n_fft // 2 + 1)]
+    sig_pow = 0.0
+    err_pow = 0.0
+    for off in range(0, n - n_fft, hop * 4):
+        xr = [ref[off + k] * win[k] for k in range(n_fft)]
+        xt = [tst[off + k] * win[k] for k in range(n_fft)]
+        for b in range(1, n_fft // 2 + 1):
+            c_row, s_row = tw_cos[b], tw_sin[b]
+            rr = sum(xr[k] * c_row[k] for k in range(n_fft))
+            ri = sum(xr[k] * s_row[k] for k in range(n_fft))
+            tr = sum(xt[k] * c_row[k] for k in range(n_fft))
+            ti = sum(xt[k] * s_row[k] for k in range(n_fft))
+            lr = math.log10(rr * rr + ri * ri + 1e-7)
+            lt = math.log10(tr * tr + ti * ti + 1e-7)
+            sig_pow += lr * lr
+            err_pow += (lr - lt) ** 2
+    return round(10.0 * math.log10(sig_pow / max(err_pow, 1e-12)), 2)
+
+
+def acoustic_envelope_cosine(ref: list, tst: list, hop: int = 600, max_lag: int = 2) -> float:
+    """3-feature frame-aligned acoustic envelope cosine (log energy, log delta-energy, ZCR)."""
     def feats(pcm):
         out = []
         for i in range(0, len(pcm) - hop, hop):
@@ -378,8 +405,10 @@ def main():
         "f32": m_f32,
         "q8_0": m_q8,
         "vedic_tts_edge": m_ved,
-        "q8_0_aligned_acoustic_cosine_vs_f32": aligned_acoustic_cosine(pcm_f32, pcm_q8),
-        "vedic_aligned_acoustic_cosine_vs_f32": aligned_acoustic_cosine(pcm_f32, pcm_ved),
+        "vedic_log_stft_snr_db_vs_f32": log_stft_spectral_snr_db(pcm_f32, pcm_ved),
+        "q8_0_log_stft_snr_db_vs_f32": log_stft_spectral_snr_db(pcm_f32, pcm_q8),
+        "q8_0_acoustic_envelope_cosine_vs_f32": acoustic_envelope_cosine(pcm_f32, pcm_q8),
+        "vedic_acoustic_envelope_cosine_vs_f32": acoustic_envelope_cosine(pcm_f32, pcm_ved),
     }
 
     long_passage = (

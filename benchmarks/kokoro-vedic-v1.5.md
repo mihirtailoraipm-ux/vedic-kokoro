@@ -10,11 +10,11 @@
 
 ## 1. Model Compression and Acoustic Fidelity (`--vedic-preset tts-edge`)
 
-| Backbone Variant | Total GGUF File (incl. `36.66 MiB` Lexicon) | ALBERT Weight Tensors Only | Duration (`-s 42`) | Aligned Acoustic Cosine vs `F32` | Cold CLI Speed (`6.68s` clip) |
-|---|---|---|---|---|---|
-| `Kokoro-82M-F32.gguf` | `58.91 MiB` | `22.18 MiB` (`32.00 bpw`) | `6.675s` (`160,200` samples) | `1.000000` (ref) | `4.46x` (`RTF 0.2241`) |
-| `Kokoro-82M-Q8_0.gguf` | `42.83 MiB` | `6.10 MiB` (`8.81 bpw`) | `6.600s` (`158,400` samples) | `0.992392` | `6.08x` (`RTF 0.1645`) |
-| **`Kokoro-82M-Vedic-TTS-Edge.gguf`** | **`39.77 MiB`** | **`3.11 MiB` (`~4.49 bpw`)** | **`6.675s` (`160,200` samples)** | **`0.996406`** | **`6.12x` (`RTF 0.1634`)** |
+| Backbone Variant | Total GGUF File (incl. `36.66 MiB` Lexicon) | ALBERT Weight Tensors Only | Duration (`-s 42`) | Log-STFT Spectral SNR vs `F32` | Acoustic Envelope Cosine | Cold CLI Speed (`6.68s` clip) |
+|---|---|---|---|---|---|---|
+| `Kokoro-82M-F32.gguf` | `58.91 MiB` | `22.18 MiB` (`32.00 bpw`) | `6.675s` (`160,200` samples) | `inf` (ref) | `1.000000` (ref) | `4.46x` (`RTF 0.2241`) |
+| `Kokoro-82M-Q8_0.gguf` | `42.83 MiB` | `6.10 MiB` (`8.81 bpw`) | `6.600s` (`158,400` samples, `75 ms` drift) | `12.68 dB` | `0.992392` | `6.08x` (`RTF 0.1645`) |
+| **`Kokoro-82M-Vedic-TTS-Edge.gguf`** | **`39.77 MiB`** | **`3.11 MiB` (`~4.49 bpw`)** | **`6.675s` (`160,200` samples, exact match)** | **`8.78 dB`** | **`0.996406`** | **`6.12x` (`RTF 0.1634`)** |
 
 ---
 
@@ -32,7 +32,7 @@
 
 ---
 
-## 3. Quantitative SSML, Inline Acting Emotions, Multilingual G2P, Mastering, and Cloning
+## 3. Quantitative SSML, Inline Acting Emotions, Multilingual G2P, Mastering, and Voice Matching
 
 | Feature / Style | Duration | RMS Loudness | Peak | ZCR (Hz) | Verified Behavior |
 |---|---|---|---|---|---|
@@ -47,7 +47,7 @@
 | Hindi Devanagari (`hf_alpha`, `--tts-lang hi`) | `4.500s` | `-19.73 dBFS` | `0.6168` | `843.11` | Pure-C++ Panini/Shiksha G2P (`0` Python/`espeak-ng`) |
 | Spanish (`ef_dora`, `--tts-lang es`) | `3.625s` | `-26.56 dBFS` | `1.0000` | `1557.24` | Pure-C++ Spanish G2P (`0` Python/`espeak-ng`) |
 | `VEDIC_KOKORO_48K=1` Studio Air | `6.675s` | `-26.61 dBFS` | `0.6332` | `1642.40` | `48,000 Hz` (`320,400` samples) half-band polyphase + air |
-| `--tts-speaker-file` Zero-Shot Voice Clone | `6.125s` | `-27.95 dBFS` | `0.6317` | `1698.45` | Matched `am_puck:0.40+am_liam:0.31+am_fenrir:0.29 (F0_lock=133.1Hz)` |
+| `--tts-speaker-file` Reference-Clip Voice Match | `6.125s` | `-27.95 dBFS` | `0.6317` | `1698.45` | Matched `am_puck:0.40+am_liam:0.31+am_fenrir:0.29 (F0_lock=133.1Hz)` |
 
 ---
 

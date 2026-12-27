@@ -45,8 +45,10 @@
       "x_realtime": 6.09,
       "rtf": 0.1642
     },
-    "q8_0_aligned_acoustic_cosine_vs_f32": 0.992392,
-    "vedic_aligned_acoustic_cosine_vs_f32": 0.996406
+    "q8_0_log_stft_snr_db_vs_f32": 12.68,
+    "vedic_log_stft_snr_db_vs_f32": 8.78,
+    "q8_0_acoustic_envelope_cosine_vs_f32": 0.992392,
+    "vedic_acoustic_envelope_cosine_vs_f32": 0.996406
   },
   "throughput": {
     "short_metal_gpu": {
