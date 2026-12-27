@@ -16,8 +16,18 @@
 
 static void print_usage(const char * prog) {
     std::fprintf(stderr,
-        "Usage: %s [--vedic-preset tts-edge] <input-kokoro-f32.gguf> <output-kokoro-vedic.gguf>\n"
+        "Usage: %s [--vedic-preset tts-edge] <input-kokoro-f32.gguf> <output-kokoro.gguf> [TYPE]\n"
         "Note: Requires vedic-llama.cpp runtime (VQ3_H + Q4_K).\n", prog);
+}
+
+static ggml_type parse_ggml_type_name(const std::string & s) {
+    if (s == "Q8_0"   || s == "q8_0")   return GGML_TYPE_Q8_0;
+    if (s == "Q4_K_M" || s == "Q4_K" || s == "q4_k") return GGML_TYPE_Q4_K;
+    if (s == "Q6_K"   || s == "q6_k")   return GGML_TYPE_Q6_K;
+    if (s == "F16"    || s == "f16")    return GGML_TYPE_F16;
+    if (s == "VQ3_H"  || s == "vq3_h")  return GGML_TYPE_VQ3_H;
+    if (s == "VQ2_H"  || s == "vq2_h")  return GGML_TYPE_VQ2_H;
+    return GGML_TYPE_COUNT;
 }
 
 int main(int argc, char ** argv) {
@@ -25,13 +35,15 @@ int main(int argc, char ** argv) {
         return 1;
     }
 
-    std::string in_path, out_path;
+    bool use_tts_edge_preset = false;
+    std::string in_path, out_path, type_arg;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--vedic-preset") == 0 && i + 1 < argc) {
             if (std::strcmp(argv[i + 1], "tts-edge") != 0) {
                 std::fprintf(stderr, "error: unsupported preset '%s' (expected 'tts-edge')\n", argv[i + 1]);
                 return 1;
             }
+            use_tts_edge_preset = true;
             ++i;
         } else if (std::strcmp(argv[i], "-h") == 0 || std::strcmp(argv[i], "--help") == 0) {
             print_usage(argv[0]);
@@ -40,12 +52,27 @@ int main(int argc, char ** argv) {
             in_path = argv[i];
         } else if (out_path.empty()) {
             out_path = argv[i];
+        } else if (type_arg.empty()) {
+            type_arg = argv[i];
         }
     }
 
     if (in_path.empty() || out_path.empty()) {
         print_usage(argv[0]);
         return 1;
+    }
+
+    ggml_type uniform_type = GGML_TYPE_COUNT;
+    if (!use_tts_edge_preset) {
+        if (type_arg.empty()) {
+            use_tts_edge_preset = true;
+        } else {
+            uniform_type = parse_ggml_type_name(type_arg);
+            if (uniform_type == GGML_TYPE_COUNT) {
+                std::fprintf(stderr, "error: unknown quantization type '%s'\n", type_arg.c_str());
+                return 1;
+            }
+        }
     }
 
     ggml_context * ctx_data = nullptr;
@@ -78,7 +105,13 @@ int main(int argc, char ** argv) {
         const size_t src_bytes = ggml_nbytes(cur);
         bytes_in += (double) src_bytes;
 
-        ggml_type dst_type = vedic_kokoro_tts_edge_select_type(name, cur->ne[0], cur->ne[1]);
+        ggml_type dst_type = GGML_TYPE_COUNT;
+        if (use_tts_edge_preset) {
+            dst_type = vedic_kokoro_tts_edge_select_type(name, cur->ne[0], cur->ne[1]);
+        } else if (cur->ne[0] >= 32 && cur->ne[1] > 1 && std::strstr(name, "weight") != nullptr &&
+                   std::strstr(name, "norm") == nullptr) {
+            dst_type = uniform_type;
+        }
         if (dst_type == GGML_TYPE_COUNT || cur->type != GGML_TYPE_F32) {
             gguf_add_tensor(ctx_out, cur);
             bytes_out += (double) src_bytes;

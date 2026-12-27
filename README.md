@@ -298,7 +298,7 @@ async def main():
         pcm_out = bytearray()
         while True:
             event = json.loads(await ws.recv())
-            if event["type"] == "response.audio.delta":
+            if event["type"] in ("response.output_audio.delta", "response.audio.delta"):
                 pcm_out.extend(base64.b64decode(event["delta"]))
             elif event["type"] == "response.done":
                 break

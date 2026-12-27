@@ -40,7 +40,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Haiku")
 endif()
 
 target_include_directories(${TARGET} PRIVATE ../mtmd ${PROJECT_SOURCE_DIR}/include ${VEDIC_LLAMA_DIR}/src ${VEDIC_LLAMA_DIR})
-target_link_libraries(${TARGET} PUBLIC llama-common mtmd vedic-audio Threads::Threads)
+target_link_libraries(${TARGET} PUBLIC llama-common mtmd vedic-audio cpp-httplib Threads::Threads)
 target_link_libraries(${TARGET} PRIVATE vendor::hash)
 
 set(TARGET vedic-kokoro-server-impl)

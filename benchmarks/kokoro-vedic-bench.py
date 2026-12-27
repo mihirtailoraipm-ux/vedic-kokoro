@@ -301,19 +301,28 @@ def stream_ttfa_benchmark(port: int, text: str, voice: str = "nova"):
     }
 
 
+def resolve_bin(bin_dir: Path, primary: str, fallback: str) -> Path:
+    for cand in (primary, f"{primary}.exe", f"Release/{primary}.exe", fallback, f"{fallback}.exe"):
+        p = bin_dir / cand
+        if p.exists():
+            return p
+    return bin_dir / primary
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-dir", default="build")
     ap.add_argument("--staging-dir", default="/tmp/vedic_kokoro_staging")
     ap.add_argument("--brain-model", default="")
+    ap.add_argument("--brain-kv-type", default="")
     ap.add_argument("--out-json", default="benchmarks/kokoro-vedic-v1.5.json")
     args = ap.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
     bin_dir = repo_root / args.build_dir / "bin"
-    quant_bin = bin_dir / "llama-quantize"
-    tts_bin = bin_dir / "llama-tts"
-    srv_bin = bin_dir / "llama-server"
+    quant_bin = resolve_bin(bin_dir, "vedic-kokoro-quantize", "llama-quantize")
+    tts_bin = resolve_bin(bin_dir, "vedic-kokoro-tts", "llama-tts")
+    srv_bin = resolve_bin(bin_dir, "vedic-kokoro-server", "llama-server")
 
     staging = Path(args.staging_dir)
     orig_dir = staging / "orig"
@@ -525,19 +534,22 @@ def main():
     if args.brain_model and Path(args.brain_model).exists():
         print("[6/6] Running live full-duplex /v1/realtime WebSocket cough soft-duck + barge-in KV rollback test ...", flush=True)
         rt_port = find_free_port()
+        rt_cmd = [
+            str(srv_bin),
+            "-m", str(args.brain_model),
+            "--vedic-duplex",
+            "--vedic-tts-model", str(vedic_backbone),
+            "--vedic-tts-mmproj", str(f16_mmproj),
+            "--tts-voice", "nova",
+            "--port", str(rt_port),
+            "-ngl", "99",
+            "-c", "4096",
+            "-np", "1",
+        ]
+        if args.brain_kv_type:
+            rt_cmd += ["-fa", "on", "-ctk", args.brain_kv_type, "-ctv", args.brain_kv_type]
         rt_proc = subprocess.Popen(
-            [
-                str(srv_bin),
-                "-m", str(args.brain_model),
-                "--vedic-duplex",
-                "--vedic-tts-model", str(vedic_backbone),
-                "--vedic-tts-mmproj", str(f16_mmproj),
-                "--tts-voice", "nova",
-                "--port", str(rt_port),
-                "-ngl", "99",
-                "-c", "4096",
-                "-np", "1",
-            ],
+            rt_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

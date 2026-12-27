@@ -1040,21 +1040,23 @@ struct realtime_conversation {
             language = json_value(in["transcription"], "language", language);
             prompt   = json_value(in["transcription"], "prompt",   prompt);
         }
-        if (in.contains("turn_detection")) {
-            if (in["turn_detection"].is_null()) {
+        const json td_obj = in.contains("turn_detection") ? in["turn_detection"]
+                          : (session.contains("turn_detection") ? session["turn_detection"] : json());
+        if (in.contains("turn_detection") || session.contains("turn_detection")) {
+            if (td_obj.is_null()) {
                 auto_turn_detection = false;
-            } else if (in["turn_detection"].is_object()) {
+            } else if (td_obj.is_object()) {
                 auto_turn_detection  = true;
-                backchannels_enabled = json_value(in["turn_detection"], "backchannel",      backchannels_enabled);
-                affect_mirroring     = json_value(in["turn_detection"], "affect_mirroring", affect_mirroring);
+                backchannels_enabled = json_value(td_obj, "backchannel",      backchannels_enabled);
+                affect_mirroring     = json_value(td_obj, "affect_mirroring", affect_mirroring);
             }
         }
         const json out = audio.value("output", json::object());
-        if (out.contains("voice") || out.contains("language")) {
+        if (out.contains("voice") || out.contains("language") || session.contains("voice")) {
             std::string voice = out_voice;
-            if (out.contains("voice")) {
+            if (out.contains("voice") || session.contains("voice")) {
                 // string or {"id": name}
-                const json & v = out["voice"];
+                const json & v = out.contains("voice") ? out["voice"] : session["voice"];
                 voice = v.is_object() ? json_value(v, "id", std::string()) : v.is_string() ? v.get<std::string>() : std::string();
             }
             const std::string lang = json_value(out, "language", out_language);

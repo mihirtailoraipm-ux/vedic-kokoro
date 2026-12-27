@@ -8,6 +8,13 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+concurrency:
+  group: vedic-kokoro-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   build-and-test:
     name: ${{ matrix.name }}
@@ -36,6 +43,16 @@ jobs:
           repository: mihirtailoraipm-ux/vedic-llama.cpp
           ref: vedic/main
           path: vedic-llama.cpp
+
+      - name: Verify CMake rejects stock non-Vedic llama.cpp
+        shell: bash
+        run: |
+          mkdir -p "${RUNNER_TEMP}/fake_stock_llama/ggml/include"
+          echo "enum ggml_type { GGML_TYPE_F32 = 0 };" > "${RUNNER_TEMP}/fake_stock_llama/ggml/include/ggml.h"
+          if cmake -B "${RUNNER_TEMP}/neg_build" -DVEDIC_LLAMA_DIR="${RUNNER_TEMP}/fake_stock_llama"; then
+            echo "ERROR: CMake unexpectedly accepted stock non-Vedic llama.cpp"
+            exit 1
+          fi
 
       - name: Configure CMake against vedic-llama.cpp
         shell: bash
