@@ -64,7 +64,7 @@ jobs:
       - name: Build Vedic-Kokoro CLI, Quantizer, Duplex Server & Tests
         shell: bash
         run: |
-          cmake --build build --config Release --parallel --target \
+          cmake --build build --config Release --parallel 4 --target \
             vedic-kokoro-tts \
             vedic-kokoro-quantize \
             vedic-kokoro-server \
