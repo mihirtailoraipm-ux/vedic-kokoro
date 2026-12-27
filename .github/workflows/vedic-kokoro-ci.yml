@@ -1,0 +1,61 @@
+name: Vedic-Kokoro Universal OS & Vedic-Llama Dependency CI
+
+on:
+  push:
+    branches: [ "main" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu x86-64 (AVX2 + FMA + Vedic-Duplex Server)
+            os: ubuntu-latest
+            cmake_args: "-DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_NATIVE=OFF -DLLAMA_OPENSSL=OFF"
+          - name: macOS ARM64 (Apple Silicon NEON + Metal + Vedic-Duplex Server)
+            os: macos-latest
+            cmake_args: "-DGGML_METAL=ON -DLLAMA_OPENSSL=OFF"
+          - name: Windows x86-64 (MSVC + Vedic-Duplex Server)
+            os: windows-latest
+            cmake_args: "-DLLAMA_OPENSSL=OFF"
+
+    steps:
+      - name: Checkout vedic-kokoro
+        uses: actions/checkout@v4
+
+      - name: Checkout required vedic-llama.cpp runtime (vedic/main)
+        uses: actions/checkout@v4
+        with:
+          repository: mihirtailoraipm-ux/vedic-llama.cpp
+          ref: vedic/main
+          path: vedic-llama.cpp
+
+      - name: Configure CMake against vedic-llama.cpp
+        shell: bash
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release \
+            -DVEDIC_LLAMA_DIR="${GITHUB_WORKSPACE}/vedic-llama.cpp" \
+            ${{ matrix.cmake_args }}
+
+      - name: Build Vedic-Kokoro CLI, Quantizer, Duplex Server & Tests
+        shell: bash
+        run: |
+          cmake --build build --config Release --parallel --target \
+            vedic-kokoro-tts \
+            vedic-kokoro-quantize \
+            vedic-kokoro-server \
+            test-vedic-audio \
+            test-vedic-tts-ssml \
+            test-vedic-duplex
+
+      - name: Run Vedic-Kokoro & Vedic-Duplex CTest Suite
+        shell: bash
+        run: |
+          ctest --test-dir build -C Release --output-on-failure

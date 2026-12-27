@@ -1,0 +1,8 @@
+build/
+build-*/
+*.gguf
+*.wav
+*.pcm
+.DS_Store
+.firecrawl/
+__pycache__/
