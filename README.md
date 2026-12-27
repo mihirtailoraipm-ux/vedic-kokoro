@@ -24,7 +24,7 @@ Why `vedic-llama.cpp` is required:
 
 ---
 
-## 2. What Vedic-Kokoro Changes (Plain ASD-STE100 Explanation)
+## 2. What Vedic-Kokoro Changes
 
 Original `hexgrad/Kokoro-82M` is an 82-million-parameter non-autoregressive speech model. Because it is non-autoregressive, it does not skip words, slur digits, or enter infinite loops like large autoregressive audio models. However, stock Kokoro requires Python, PyTorch, and `espeak-ng`, buffers entire sentences before playing sound, and offers no emotion tags, no voice cloning, and no full-duplex listening.
 
